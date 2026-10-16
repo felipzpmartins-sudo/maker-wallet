@@ -11,12 +11,12 @@ const adminAvatarPresets = new Set([
   "admin-guardian",
   "admin-orbit",
   "admin-captain",
-  "admin-crystal"
+  "admin-crystal",
 ]);
 
 export async function login(email: string, password: string) {
   const user = await prisma.user.findUnique({
-    where: { email }
+    where: { email },
   });
 
   if (!user) {
@@ -32,12 +32,12 @@ export async function login(email: string, password: string) {
   const token = signToken({
     sub: user.id,
     role: user.role,
-    email: user.email
+    email: user.email,
   });
 
   return {
     token,
-    user: sanitizeUser(user)
+    user: sanitizeUser(user),
   };
 }
 
@@ -48,7 +48,7 @@ export async function register(name: string, email: string, password: string, in
 
   const normalizedEmail = email.toLowerCase();
   const existingUser = await prisma.user.findUnique({
-    where: { email: normalizedEmail }
+    where: { email: normalizedEmail },
   });
 
   if (existingUser) {
@@ -64,18 +64,14 @@ export async function register(name: string, email: string, password: string, in
       role: UserRole.RESTRICTED,
       allowedDepartments: [],
       totalAccess: false,
-      canManagePermissions: false
-    }
+      canManagePermissions: false,
+    },
   });
 
   return sanitizeUser(user);
 }
 
-export async function hubProvision(
-  name: string,
-  email: string,
-  requestedRole: "ADMIN" | "USER"
-) {
+export async function hubProvision(name: string, email: string, requestedRole: "ADMIN" | "USER") {
   const normalizedEmail = email.trim().toLowerCase();
   const existingUser = await prisma.user.findUnique({ where: { email: normalizedEmail } });
   const role =
@@ -89,10 +85,8 @@ export async function hubProvision(
         data: {
           name: name.trim(),
           role,
-          ...(role === UserRole.ADMIN
-            ? { totalAccess: true, canManagePermissions: true }
-            : {})
-        }
+          ...(role === UserRole.ADMIN ? { totalAccess: true, canManagePermissions: true } : {}),
+        },
       })
     : await prisma.user.create({
         data: {
@@ -102,9 +96,19 @@ export async function hubProvision(
           role,
           allowedDepartments: [],
           totalAccess: role === UserRole.ADMIN,
-          canManagePermissions: role === UserRole.ADMIN
-        }
+          canManagePermissions: role === UserRole.ADMIN,
+        },
       });
+
+  const token = signToken({ sub: user.id, role: user.role, email: user.email });
+  return { token, user: sanitizeUser(user) };
+}
+
+export async function hubExistingAccount(email: string) {
+  const user = await prisma.user.findUnique({
+    where: { email: email.trim().toLowerCase() },
+  });
+  if (!user) throw new AppError(404, "Maker Wallet account not found");
 
   const token = signToken({ sub: user.id, role: user.role, email: user.email });
   return { token, user: sanitizeUser(user) };
@@ -117,15 +121,15 @@ export async function changePassword(userId: string, password: string) {
     where: { id: userId },
     data: {
       passwordHash,
-      mustChangePassword: false
-    }
+      mustChangePassword: false,
+    },
   });
 
   await prisma.passwordResetToken.deleteMany({
     where: {
       userId,
-      usedAt: null
-    }
+      usedAt: null,
+    },
   });
 
   return sanitizeUser(user);
@@ -133,7 +137,7 @@ export async function changePassword(userId: string, password: string) {
 
 export async function me(userId: string) {
   const user = await prisma.user.findUnique({
-    where: { id: userId }
+    where: { id: userId },
   });
 
   if (!user) {
@@ -145,11 +149,11 @@ export async function me(userId: string) {
 
 export async function updateProfile(
   userId: string,
-  data: { name?: string; email?: string; avatarPreset?: string | null }
+  data: { name?: string; email?: string; avatarPreset?: string | null },
 ) {
   const currentUser = await prisma.user.findUnique({
     where: { id: userId },
-    select: { role: true }
+    select: { role: true },
   });
 
   if (!currentUser) {
@@ -170,8 +174,8 @@ export async function updateProfile(
       name: data.name,
       email: data.email?.toLowerCase(),
       avatarPreset: data.avatarPreset,
-      ...(data.avatarPreset ? { avatarUrl: null } : {})
-    }
+      ...(data.avatarPreset ? { avatarUrl: null } : {}),
+    },
   });
 
   return sanitizeUser(user);
@@ -180,7 +184,7 @@ export async function updateProfile(
 export async function updateProfilePhoto(userId: string, avatarUrl: string) {
   const user = await prisma.user.update({
     where: { id: userId },
-    data: { avatarUrl, avatarPreset: null }
+    data: { avatarUrl, avatarPreset: null },
   });
 
   return sanitizeUser(user);
@@ -189,7 +193,7 @@ export async function updateProfilePhoto(userId: string, avatarUrl: string) {
 export async function removeProfilePhoto(userId: string) {
   const user = await prisma.user.update({
     where: { id: userId },
-    data: { avatarUrl: null }
+    data: { avatarUrl: null },
   });
 
   return sanitizeUser(user);

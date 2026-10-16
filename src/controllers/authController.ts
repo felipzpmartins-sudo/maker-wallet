@@ -12,7 +12,7 @@ export async function register(request: Request, response: Response) {
     request.body.name,
     request.body.email,
     request.body.password,
-    request.body.invite
+    request.body.invite,
   );
   return response.status(201).json(success(result, "Registration created"));
 }
@@ -21,9 +21,14 @@ export async function hubProvision(request: Request, response: Response) {
   const result = await authService.hubProvision(
     request.body.name,
     request.body.email,
-    request.body.role
+    request.body.role,
   );
   return response.json(success(result, "HUB access provisioned"));
+}
+
+export async function hubExistingAccount(request: Request, response: Response) {
+  const result = await authService.hubExistingAccount(request.body.email);
+  return response.json(success(result, "Existing account found"));
 }
 
 export async function changePassword(request: Request, response: Response) {
