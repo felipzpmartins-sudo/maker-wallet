@@ -12,6 +12,12 @@ export const registerSchema = z.object({
   invite: z.string().min(1)
 });
 
+export const hubProvisionSchema = z.object({
+  name: z.string().trim().min(2).max(100),
+  email: z.string().trim().toLowerCase().email(),
+  role: z.enum(["ADMIN", "USER"]).default("USER")
+});
+
 export const changePasswordSchema = z.object({
   password: z.string().min(8)
 });

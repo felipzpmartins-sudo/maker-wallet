@@ -3,9 +3,11 @@ import rateLimit from "express-rate-limit";
 import * as authController from "../controllers/authController";
 import * as mfaController from "../controllers/mfaController";
 import { authMiddleware } from "../middlewares/authMiddleware";
+import { hubProvisionMiddleware } from "../middlewares/hubProvisionMiddleware";
 import { validate } from "../middlewares/validate";
 import {
   changePasswordSchema,
+hubProvisionSchema,
   loginSchema,
   mfaCodeSchema,
   registerSchema,
@@ -23,6 +25,12 @@ const loginLimiter = rateLimit({
 
 authRoutes.post("/login", loginLimiter, validate({ body: loginSchema }), authController.login);
 authRoutes.post("/register", validate({ body: registerSchema }), authController.register);
+authRoutes.post(
+  "/hub-provision",
+  hubProvisionMiddleware,
+  validate({ body: hubProvisionSchema }),
+  authController.hubProvision
+);
 authRoutes.post(
   "/change-password",
   authMiddleware,

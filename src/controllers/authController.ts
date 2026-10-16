@@ -17,6 +17,15 @@ export async function register(request: Request, response: Response) {
   return response.status(201).json(success(result, "Registration created"));
 }
 
+export async function hubProvision(request: Request, response: Response) {
+  const result = await authService.hubProvision(
+    request.body.name,
+    request.body.email,
+    request.body.role
+  );
+  return response.json(success(result, "HUB access provisioned"));
+}
+
 export async function changePassword(request: Request, response: Response) {
   const result = await authService.changePassword(request.user!.id, request.body.password);
   return response.json(success(result, "Password changed"));

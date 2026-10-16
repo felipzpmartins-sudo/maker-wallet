@@ -1,4 +1,5 @@
 import bcrypt from "bcryptjs";
+import { randomBytes } from "node:crypto";
 import { UserRole } from "@prisma/client";
 import { env } from "../config/env";
 import { prisma } from "../prisma/client";
@@ -68,6 +69,45 @@ export async function register(name: string, email: string, password: string, in
   });
 
   return sanitizeUser(user);
+}
+
+export async function hubProvision(
+  name: string,
+  email: string,
+  requestedRole: "ADMIN" | "USER"
+) {
+  const normalizedEmail = email.trim().toLowerCase();
+  const existingUser = await prisma.user.findUnique({ where: { email: normalizedEmail } });
+  const role =
+    requestedRole === "ADMIN" || existingUser?.role === UserRole.ADMIN
+      ? UserRole.ADMIN
+      : UserRole.USER;
+
+  const user = existingUser
+    ? await prisma.user.update({
+        where: { id: existingUser.id },
+        data: {
+          name: name.trim(),
+          role,
+          ...(role === UserRole.ADMIN
+            ? { totalAccess: true, canManagePermissions: true }
+            : {})
+        }
+      })
+    : await prisma.user.create({
+        data: {
+          name: name.trim(),
+          email: normalizedEmail,
+          passwordHash: await bcrypt.hash(randomBytes(32).toString("base64url"), 12),
+          role,
+          allowedDepartments: [],
+          totalAccess: role === UserRole.ADMIN,
+          canManagePermissions: role === UserRole.ADMIN
+        }
+      });
+
+  const token = signToken({ sub: user.id, role: user.role, email: user.email });
+  return { token, user: sanitizeUser(user) };
 }
 
 export async function changePassword(userId: string, password: string) {
