@@ -11,7 +11,6 @@ import {
   hubProvisionSchema,
   loginSchema,
   mfaCodeSchema,
-  registerSchema,
   updateProfileSchema,
 } from "../schemas/authSchemas";
 
@@ -25,7 +24,6 @@ const loginLimiter = rateLimit({
 });
 
 authRoutes.post("/login", loginLimiter, validate({ body: loginSchema }), authController.login);
-authRoutes.post("/register", validate({ body: registerSchema }), authController.register);
 authRoutes.post(
   "/hub-provision",
   hubProvisionMiddleware,

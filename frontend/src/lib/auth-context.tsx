@@ -19,16 +19,10 @@ interface AuthContextValue {
   login: (email: string, password: string) => Promise<{ ok: boolean; error?: string; mustChangePassword?: boolean }>;
   loginWithToken: (token: string) => Promise<{ ok: boolean; error?: string; mustChangePassword?: boolean }>;
   changePassword: (password: string) => Promise<{ ok: boolean; error?: string }>;
-  register: (
-    name: string,
-    email: string,
-    password: string,
-    invite?: string,
-  ) => Promise<{ ok: boolean; error?: string }>;
   logout: () => void;
   // admin actions
   updateUser: (id: string, patch: Partial<AppUser>) => Promise<void>;
-  updateProfile: (patch: Pick<AppUser, "name" | "email" | "avatarPreset">) => Promise<void>;
+  updateProfile: (patch: Pick<AppUser, "name" | "avatarPreset">) => Promise<void>;
   uploadProfilePhoto: (file: File) => Promise<void>;
   removeProfilePhoto: () => Promise<void>;
   addDepartment: (dep: Department) => Promise<void>;
@@ -495,24 +489,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [isAdmin, syncUsersFromApi, token]);
 
-  const register = useCallback(
-    async (name: string, email: string, password: string, invite?: string) => {
-      try {
-        await apiRequest<ApiUser>("/auth/register", {
-          method: "POST",
-          body: JSON.stringify({ name, email, password, invite }),
-        });
-        return { ok: true };
-      } catch (error) {
-        if (error instanceof ApiError) {
-          return { ok: false, error: error.message };
-        }
-        return { ok: false, error: "Nao foi possivel conectar ao servidor." };
-      }
-    },
-    [],
-  );
-
   const logout = useCallback(() => {
     const hubUrl = import.meta.env.VITE_MKR_HUB_URL?.trim();
     if (hubUrl) {
@@ -549,7 +525,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUsers((previous) => previous.map((item) => (item.id === user.id ? user : item)));
   }, []);
 
-  const updateProfile = useCallback(async (patch: Pick<AppUser, "name" | "email" | "avatarPreset">) => {
+  const updateProfile = useCallback(async (patch: Pick<AppUser, "name" | "avatarPreset">) => {
     if (!token) throw new Error("Sessão expirada. Faça login novamente.");
     try {
       const result = await apiRequest<ApiUser>("/auth/profile", {
@@ -557,7 +533,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         token,
         body: JSON.stringify({
           name: patch.name,
-          email: patch.email,
           avatarPreset: patch.avatarPreset,
         }),
       });
@@ -935,7 +910,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         login,
         loginWithToken,
         changePassword,
-        register,
         logout,
         updateUser,
         updateProfile,

@@ -9,8 +9,7 @@ const envSchema = z.object({
   ENCRYPTION_SECRET: z.string().min(16),
   HUB_PROVISION_KEY: z.string().min(32),
   PORT: z.coerce.number().default(3333),
-  FRONTEND_URL: z.string().url().default("http://localhost:3000"),
-  REGISTRATION_INVITE_CODE: z.string().min(1).default("maker-wallet-convite")
+  FRONTEND_URL: z.string().url().default("http://localhost:3000")
 });
 
 export const env = envSchema.parse(process.env);

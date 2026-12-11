@@ -68,7 +68,6 @@ function ProfilePage() {
       if (selectedFile) await uploadProfilePhoto(selectedFile);
       await updateProfile({
         name: name.trim(),
-        email: email.trim(),
         avatarPreset: selectedFile ? null : avatarPreset,
       });
       toast.success("Perfil atualizado", { description: "Suas preferências foram salvas." });
@@ -136,11 +135,15 @@ function ProfilePage() {
                   id="profile-email"
                   className="pl-9"
                   value={email}
-                  onChange={(event) => setEmail(event.target.value)}
+                  readOnly
+                  disabled
                   type="email"
                   autoComplete="email"
                 />
               </div>
+              <p className="text-xs text-muted-foreground">
+                O e-mail só pode ser alterado por um administrador.
+              </p>
             </div>
           </div>
         </section>

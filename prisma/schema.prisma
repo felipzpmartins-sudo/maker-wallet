@@ -69,6 +69,7 @@ model User {
   totalAccess Boolean            @default(false)
   canManagePermissions Boolean    @default(false)
   mustChangePassword Boolean      @default(false)
+  sessionsValidAfter DateTime     @default(now())
   mfaSecret   String?
   mfaEnabled  Boolean            @default(false)
   avatarUrl   String?

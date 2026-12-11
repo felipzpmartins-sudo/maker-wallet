@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { Plus, Boxes, Copy, Pencil, Trash2 } from "lucide-react";
+import { Plus, Boxes, Pencil, Trash2 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useAdminGuard } from "@/hooks/use-admin-guard";
 import { departmentIcons, ROLE_LABELS, type Department } from "@/lib/mock-data";
-import { buildRegistrationInviteUrl } from "@/lib/invite";
 import { sortByName } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -48,12 +47,7 @@ function SettingsPage() {
   const { departments, addDepartment, updateDepartment, deleteDepartment } = useAuth();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [inviteUrl, setInviteUrl] = useState("");
   const sortedDepartments = useMemo(() => sortByName(departments), [departments]);
-
-  useEffect(() => {
-    setInviteUrl(buildRegistrationInviteUrl(window.location.origin));
-  }, []);
 
   if (!allowed) return null;
 
@@ -80,12 +74,6 @@ function SettingsPage() {
     }
   };
 
-  const copyInvite = async () => {
-    if (!inviteUrl) return;
-    await navigator.clipboard.writeText(inviteUrl);
-    toast.success("Link de convite copiado");
-  };
-
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -97,21 +85,6 @@ function SettingsPage() {
         </div>
         <ConfidentialBadge />
       </div>
-
-      <section className="rounded-2xl border border-border bg-card p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h2 className="font-display text-lg font-semibold">Convite de cadastro</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Envie este link somente para pessoas autorizadas a criar uma conta.
-            </p>
-          </div>
-          <Button onClick={copyInvite}>
-            <Copy /> Copiar link
-          </Button>
-        </div>
-        <Input className="mt-4 font-mono text-xs" readOnly value={inviteUrl} />
-      </section>
 
       <section className="rounded-2xl border border-border bg-card p-6">
         <h2 className="font-display text-lg font-semibold">Novo departamento</h2>

@@ -21,11 +21,19 @@ export async function authMiddleware(request: Request, _response: Response, next
         email: true,
         allowedDepartments: true,
         totalAccess: true,
-        canManagePermissions: true
+        canManagePermissions: true,
+        sessionsValidAfter: true
       }
     });
 
     if (!user) {
+      throw new AppError(401, "Sessao expirada. Faca login novamente.");
+    }
+
+    // iat is in whole seconds, so compare at second precision: the token the
+    // HUB issues right after a reset (same second) must remain valid.
+    const validAfterSeconds = Math.floor(user.sessionsValidAfter.getTime() / 1000);
+    if (typeof payload.iat !== "number" || payload.iat < validAfterSeconds) {
       throw new AppError(401, "Sessao expirada. Faca login novamente.");
     }
 

@@ -48,13 +48,10 @@ npm install
 npm run dev
 ```
 
-Para trocar o codigo usado no link de cadastro, crie `frontend/.env`:
-
-```env
-VITE_REGISTRATION_INVITE_CODE="um-codigo-secreto"
-```
-
-O link de cadastro fica disponivel em `Configuracoes > Convite de cadastro` para usuarios admin/CEO.
+Nao existe cadastro publico. As contas sao criadas pelo MKR HUB (aprovacao do
+administrador) ou por um admin em `Usuarios`. Contas `RESTRICTED` nunca sao
+vinculadas pelo HUB por e-mail; ao serem aprovadas, a senha, o MFA e as sessoes
+antigas delas sao descartados.
 
 ## Admin inicial
 

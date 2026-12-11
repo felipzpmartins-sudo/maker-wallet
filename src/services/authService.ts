@@ -1,7 +1,6 @@
 import bcrypt from "bcryptjs";
 import { randomBytes } from "node:crypto";
 import { UserRole } from "@prisma/client";
-import { env } from "../config/env";
 import { prisma } from "../prisma/client";
 import { AppError } from "../utils/errors";
 import { signToken } from "../utils/jwt";
@@ -41,34 +40,21 @@ export async function login(email: string, password: string) {
   };
 }
 
-export async function register(name: string, email: string, password: string, invite: string) {
-  if (invite !== env.REGISTRATION_INVITE_CODE) {
-    throw new AppError(403, "Invalid invite code");
-  }
-
-  const normalizedEmail = email.toLowerCase();
-  const existingUser = await prisma.user.findUnique({
-    where: { email: normalizedEmail },
-  });
-
-  if (existingUser) {
-    throw new AppError(409, "Email already in use");
-  }
-
-  const passwordHash = await bcrypt.hash(password, 12);
-  const user = await prisma.user.create({
-    data: {
-      name,
-      email: normalizedEmail,
-      passwordHash,
-      role: UserRole.RESTRICTED,
-      allowedDepartments: [],
-      totalAccess: false,
-      canManagePermissions: false,
-    },
-  });
-
-  return sanitizeUser(user);
+/**
+ * Accounts that were never authorized (RESTRICTED) may have been created by
+ * someone else using this e-mail. Before the HUB grants access to one, every
+ * credential the creator could know is replaced and their sessions are ended.
+ */
+async function untrustedAccountReset() {
+  return {
+    passwordHash: await bcrypt.hash(randomBytes(32).toString("base64url"), 12),
+    mustChangePassword: false,
+    mfaSecret: null,
+    mfaEnabled: false,
+    avatarUrl: null,
+    avatarPreset: null,
+    sessionsValidAfter: new Date(),
+  };
 }
 
 export async function hubProvision(name: string, email: string, requestedRole: "ADMIN" | "USER") {
@@ -78,15 +64,24 @@ export async function hubProvision(name: string, email: string, requestedRole: "
     requestedRole === "ADMIN" || existingUser?.role === UserRole.ADMIN
       ? UserRole.ADMIN
       : UserRole.USER;
+  const untrusted = existingUser?.role === UserRole.RESTRICTED;
+  const resetData = untrusted ? await untrustedAccountReset() : {};
 
   const user = existingUser
-    ? await prisma.user.update({
-        where: { id: existingUser.id },
-        data: {
-          name: name.trim(),
-          role,
-          ...(role === UserRole.ADMIN ? { totalAccess: true, canManagePermissions: true } : {}),
-        },
+    ? await prisma.$transaction(async (tx) => {
+        if (untrusted) {
+          await tx.passwordResetToken.deleteMany({ where: { userId: existingUser.id } });
+          await tx.profilePhoto.deleteMany({ where: { userId: existingUser.id } });
+        }
+        return tx.user.update({
+          where: { id: existingUser.id },
+          data: {
+            name: name.trim(),
+            role,
+            ...resetData,
+            ...(role === UserRole.ADMIN ? { totalAccess: true, canManagePermissions: true } : {}),
+          },
+        });
       })
     : await prisma.user.create({
         data: {
@@ -108,7 +103,11 @@ export async function hubExistingAccount(email: string) {
   const user = await prisma.user.findUnique({
     where: { email: email.trim().toLowerCase() },
   });
-  if (!user) throw new AppError(404, "Maker Wallet account not found");
+  // A RESTRICTED account was never authorized: it must go through approval
+  // (hubProvision), never be linked straight to a HUB user by e-mail.
+  if (!user || user.role === UserRole.RESTRICTED) {
+    throw new AppError(404, "Maker Wallet account not found");
+  }
 
   const token = signToken({ sub: user.id, role: user.role, email: user.email });
   return { token, user: sanitizeUser(user) };
@@ -149,7 +148,7 @@ export async function me(userId: string) {
 
 export async function updateProfile(
   userId: string,
-  data: { name?: string; email?: string; avatarPreset?: string | null },
+  data: { name?: string; avatarPreset?: string | null },
 ) {
   const currentUser = await prisma.user.findUnique({
     where: { id: userId },
@@ -172,7 +171,6 @@ export async function updateProfile(
     where: { id: userId },
     data: {
       name: data.name,
-      email: data.email?.toLowerCase(),
       avatarPreset: data.avatarPreset,
       ...(data.avatarPreset ? { avatarUrl: null } : {}),
     },
